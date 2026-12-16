@@ -120,7 +120,7 @@ export async function startCheckout(
     balance: pkg.total - pkg.deposit,
     shootPeriod: settings.shootPeriod,
     finzOptIn: req.finzOptIn,
-    giftPageUrl: buildWrappKitUrl(pkg.total - pkg.deposit),
+    giftPageUrl: buildWrappKitUrl(pkg.total - pkg.deposit, pkg.size),
   };
   try {
     const all = JSON.parse(sessionStorage.getItem(PREVIEW_KEY) ?? "{}");

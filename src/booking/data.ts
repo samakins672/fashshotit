@@ -113,11 +113,15 @@ export const formatDate = (val: string) => {
 
 export const peopleLabel = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
-export const DEFAULT_WRAPP_KIT_URL = "https://sandbos-app.wrapp.ng/kit/up5jpqap";
+export const DEFAULT_WRAPP_KIT_URL = "https://usewrapp.com/kit/agxfvrfs";
 
-export function buildWrappKitUrl(balance: number, date?: string, baseUrl: string = DEFAULT_WRAPP_KIT_URL): string {
+/** Each person's share of a group's balance, in whole naira (an uneven split rounds up). */
+export const balanceShare = (balance: number, size: number) => Math.ceil(balance / Math.max(1, size));
+
+/** The Wrapp link for one person: `exp1` sets the price of the shoot on their gift page to their share of the balance. */
+export function buildWrappKitUrl(balance: number, size: number, date?: string, baseUrl: string = DEFAULT_WRAPP_KIT_URL): string {
   const sep = baseUrl.includes("?") ? "&" : "?";
-  let url = `${baseUrl}${sep}amount=${balance}`;
+  let url = `${baseUrl}${sep}exp1=${balanceShare(balance, size)}`;
   if (date) {
     url += `&date=${encodeURIComponent(date)}`;
   }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useBasePath } from "./BookingApp";
 import { getBooking, isPreview, type Booking } from "./api";
-import { buildWrappKitUrl, formatNaira, peopleLabel } from "./data";
+import { balanceShare, buildWrappKitUrl, formatNaira, peopleLabel } from "./data";
 import { contact } from "../data/site";
 import { popConfetti } from "./confetti";
 import { BookingFooter, BookingHeader, Icon, PreviewBanner, WrappWordmark } from "./Shell";
@@ -103,10 +103,10 @@ function downloadReceiptHtml(booking: Booking) {
 /** A short Wrapp nudge, docked bottom-right: one line and one button. */
 function FloatingWrappKit({
   giftUrl,
-  balance,
+  share,
 }: {
   giftUrl: string;
-  balance: number;
+  share: number;
 }) {
   const [dismissed, setDismissed] = useState(false);
 
@@ -117,7 +117,7 @@ function FloatingWrappKit({
       <a href={giftUrl} target="_blank" rel="noreferrer" className="bk-floating-link">
         <span className="bk-floating-text">
           <WrappWordmark />
-          <span className="bk-floating-cta">Cover the {formatNaira(balance)} left with gifts</span>
+          <span className="bk-floating-cta">Cover your {formatNaira(share)} with gifts</span>
         </span>
         <span className="bk-floating-arrow" aria-hidden="true">
           <Icon name="arrow" size={20} />
@@ -131,7 +131,8 @@ function FloatingWrappKit({
 }
 
 /** The post-payment prompt. Pops confetti from both sides when it opens. */
-function WrappModal({ giftUrl, balance, onClose }: { giftUrl: string; balance: number; onClose: () => void }) {
+function WrappModal({ giftUrl, balance, size, onClose }: { giftUrl: string; balance: number; size: number; onClose: () => void }) {
+  const share = balanceShare(balance, size);
   useEffect(() => popConfetti(), []);
   return (
     <div className="bk-modal-backdrop bk-wd" role="dialog" aria-modal="true" aria-labelledby="bk-wrapp-modal-title">
@@ -144,8 +145,14 @@ function WrappModal({ giftUrl, balance, onClose }: { giftUrl: string; balance: n
         </div>
         <h3 id="bk-wrapp-modal-title">Let Family &amp; Friends cover your balance</h3>
         <p className="bk-modal-amount">
-          <strong>{formatNaira(balance)}</strong> is due on shoot day. Make a free Wrapp page and gifts go straight to you.
+          <strong>{formatNaira(balance)}</strong> is due on shoot day{size > 1 && <>, {formatNaira(share)} each</>}. Make a free Wrapp page
+          so a friend can pay {size > 1 ? "your share" : "it"}.
         </p>
+        {size > 1 && (
+          <p className="bk-modal-amount" style={{ marginTop: 14 }}>
+            Your group can make their own pages too. <CopyButton text={giftUrl} label="Copy link" />
+          </p>
+        )}
         <div className="bk-modal-actions">
           <a href={giftUrl} target="_blank" rel="noreferrer" className="bk-modal-primary" onClick={onClose}>
             Create my gift page
@@ -203,7 +210,7 @@ export default function Confirmation() {
 
   const giftUrl =
     state.kind === "confirmed"
-      ? state.booking.giftPageUrl || buildWrappKitUrl(state.booking.balance)
+      ? state.booking.giftPageUrl || buildWrappKitUrl(state.booking.balance, state.booking.packageSize)
       : "";
 
   return (
@@ -357,11 +364,11 @@ export default function Confirmation() {
             {/* Floating Wrapp Component docked at bottom-right */}
             <FloatingWrappKit
               giftUrl={giftUrl}
-              balance={state.booking.balance}
+              share={balanceShare(state.booking.balance, state.booking.packageSize)}
             />
 
             {showWrappModal && (
-              <WrappModal giftUrl={giftUrl} balance={state.booking.balance} onClose={() => setShowWrappModal(false)} />
+              <WrappModal giftUrl={giftUrl} balance={state.booking.balance} size={state.booking.packageSize} onClose={() => setShowWrappModal(false)} />
             )}
           </>
         )}

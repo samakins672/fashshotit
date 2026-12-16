@@ -49,12 +49,13 @@ const PACKAGES: BookingPackage[] = [
 const SLOT_TARGET = 50;
 const REFUND_DEADLINE = "March 2027";
 const SHOOT_PERIOD = "March 2027";
-const DEFAULT_WRAPP_KIT_URL = "https://sandbos-app.wrapp.ng/kit/up5jpqap";
+const DEFAULT_WRAPP_KIT_URL = "https://usewrapp.com/kit/agxfvrfs";
 
-function buildWrappKitUrl(baseUrl: string | undefined, balance: number, date?: string): string {
+/** `exp1` sets the price of the shoot on a person's Wrapp page to their share of the group's balance (an uneven split rounds up). */
+function buildWrappKitUrl(baseUrl: string | undefined, balance: number, size: number, date?: string): string {
   const base = baseUrl || DEFAULT_WRAPP_KIT_URL;
   const sep = base.includes("?") ? "&" : "?";
-  let url = `${base}${sep}amount=${balance}`;
+  let url = `${base}${sep}exp1=${Math.ceil(balance / Math.max(1, size))}`;
   if (date) {
     url += `&date=${encodeURIComponent(date)}`;
   }
@@ -624,7 +625,7 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
       members = [];
     }
 
-    const giftPageUrl = buildWrappKitUrl(env.WRAPP_KIT_URL, row.balance);
+    const giftPageUrl = buildWrappKitUrl(env.WRAPP_KIT_URL, row.balance, row.package_size);
 
     return json({
       reference: row.reference,
