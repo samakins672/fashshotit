@@ -268,10 +268,15 @@ export default function BookingForm({
             <input type="checkbox" name="wrappOptIn" checked={form.wrappOptIn} onChange={(e) => set("wrappOptIn", e.target.checked)} />
             <span>
               {WRAPP_CONSENT_TEXT}{" "}
+              Wrapp's{" "}
+              <a href="https://usewrapp.com/terms" target="_blank" rel="noreferrer">
+                terms
+              </a>{" "}
+              and{" "}
               <a href="https://usewrapp.com/privacy" target="_blank" rel="noreferrer">
-                Wrapp's privacy policy
-              </a>
-              . <span className="bk-muted">Optional</span>
+                privacy policy
+              </a>{" "}
+              apply to the account. <span className="bk-muted">Optional</span>
             </span>
           </label>
         </fieldset>
