@@ -266,8 +266,9 @@ export default function Confirmation() {
                 </p>
                 {state.booking.wrappOptIn && (
                   <p>
-                    As you asked, Wrapp is emailing <strong>{state.booking.email}</strong> so you can finish setting up your free
-                    account. Check your inbox (and spam) in the next few minutes.
+                    As you asked, we shared your details with Wrapp. If you don't have a Wrapp account yet, they are emailing{" "}
+                    <strong>{state.booking.email}</strong> so you can finish setting up your free one. Check your inbox (and spam)
+                    in the next few minutes. If you already have an account, just sign in to it.
                   </p>
                 )}
               </div>
