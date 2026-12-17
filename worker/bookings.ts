@@ -86,6 +86,18 @@ function wrappNextPath(kitUrl: string): string | undefined {
   }
 }
 
+/** The kit's code from its address (usewrapp.com/kit/<code>). */
+function wrappKitCode(kitUrl: string | undefined): string | undefined {
+  try {
+    return new URL(kitUrl || DEFAULT_WRAPP_KIT_URL).pathname.split("/").filter(Boolean).pop();
+  } catch {
+    return undefined;
+  }
+}
+
+/** The last day of the shoot period (March 2027). The page Wrapp sets up starts with it; the student changes it once they know their day. */
+const SHOOT_EVENT_ON = "2027-03-31";
+
 /**
  * Once the deposit is paid, shares a student's details with Wrapp, but only if they ticked the box.
  * Wrapp keeps the account pending until they finish from the email. Safe to call more than once: it is skipped
@@ -110,6 +122,10 @@ async function shareWithWrapp(booking: BookingRow, env: Env) {
         consentText: booking.wrapp_consent_text,
         consentVersion: booking.wrapp_consent_version,
         nextPath: wrappNextPath(buildWrappKitUrl(env.WRAPP_KIT_URL, booking.balance, booking.package_size)),
+        // So Wrapp can set the page up for them once they finish signing up: this kit, their share of the balance, and the shoot month's last day.
+        kitCode: wrappKitCode(env.WRAPP_KIT_URL),
+        kitPriceNaira: Math.ceil(booking.balance / Math.max(1, booking.package_size)),
+        eventOn: SHOOT_EVENT_ON,
       }),
     });
     if (!res.ok) {
