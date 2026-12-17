@@ -21,6 +21,10 @@ export interface CheckoutRequest {
   consent: boolean;
   marketingOptIn: boolean;
   finzOptIn: boolean;
+  /** Ticked the optional box to open a pending Wrapp account. Never on by default. */
+  wrappOptIn: boolean;
+  /** The version of the words that were shown beside it. */
+  wrappConsentVersion: string;
 }
 
 export interface Booking {
@@ -41,6 +45,8 @@ export interface Booking {
   shootPeriod: string;
   /** Whether student opted to auto-create Wrapp gift page */
   finzOptIn?: boolean;
+  /** Whether the student asked for a pending Wrapp account to be opened. */
+  wrappOptIn?: boolean;
   /** Link to the student's Wrapp celebration kit */
   giftPageUrl?: string;
 }
@@ -120,6 +126,7 @@ export async function startCheckout(
     balance: pkg.total - pkg.deposit,
     shootPeriod: settings.shootPeriod,
     finzOptIn: req.finzOptIn,
+    wrappOptIn: req.wrappOptIn,
     giftPageUrl: buildWrappKitUrl(pkg.total - pkg.deposit, pkg.size),
   };
   try {

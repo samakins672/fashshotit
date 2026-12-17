@@ -264,6 +264,12 @@ export default function Confirmation() {
                   Your slot for UNILAG Convocation ({state.booking.shootPeriod}) is locked in. Full receipt
                   has been sent to <strong>{state.booking.email}</strong>.
                 </p>
+                {state.booking.wrappOptIn && (
+                  <p>
+                    As you asked, Wrapp is emailing <strong>{state.booking.email}</strong> so you can finish setting up your free
+                    account. Check your inbox (and spam) in the next few minutes.
+                  </p>
+                )}
               </div>
 
               {/* Clean, Focused Booking Pass */}

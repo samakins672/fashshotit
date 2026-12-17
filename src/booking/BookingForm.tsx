@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useBasePath } from "./BookingApp";
 import { joinWaitlist, startCheckout, type CheckoutRequest } from "./api";
-import { UNILAG_FACULTIES, formatDate, formatNaira, peopleLabel, type BookingSettings } from "./data";
+import { UNILAG_FACULTIES, WRAPP_CONSENT_TEXT, WRAPP_CONSENT_VERSION, formatDate, formatNaira, peopleLabel, type BookingSettings } from "./data";
 import { Icon } from "./Shell";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,6 +86,7 @@ export default function BookingForm({
     ambassadorCode: new URLSearchParams(window.location.search).get("ref")?.toUpperCase() ?? "",
     consent: false,
     marketingOptIn: false,
+    wrappOptIn: false,
   });
   const [members, setMembers] = useState<string[]>([]);
   const [errors, setErrors] = useState<Errors>({});
@@ -133,6 +134,7 @@ export default function BookingForm({
         email: form.email.trim(),
         members: members.map((m) => m.trim()),
         finzOptIn: false,
+        wrappConsentVersion: WRAPP_CONSENT_VERSION,
       },
       settings,
       `${base}/unilag/confirmed`,
@@ -259,6 +261,18 @@ export default function BookingForm({
           <label className="bk-check">
             <input type="checkbox" checked={form.marketingOptIn} onChange={(e) => set("marketingOptIn", e.target.checked)} />
             <span>Send me offers and updates from Fash Shot It.</span>
+          </label>
+
+          {/* Optional and never pre-ticked: booking and payment work the same either way. */}
+          <label className="bk-check">
+            <input type="checkbox" name="wrappOptIn" checked={form.wrappOptIn} onChange={(e) => set("wrappOptIn", e.target.checked)} />
+            <span>
+              {WRAPP_CONSENT_TEXT}{" "}
+              <a href="https://usewrapp.com/privacy" target="_blank" rel="noreferrer">
+                Wrapp's privacy policy
+              </a>
+              . <span className="bk-muted">Optional</span>
+            </span>
           </label>
         </fieldset>
       </div>

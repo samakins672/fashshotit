@@ -31,6 +31,11 @@ interface BookingRow {
   balance: number;
   marketing_opt_in: number;
   finz_opt_in: number;
+  wrapp_opt_in: number;
+  wrapp_consent_at: string | null;
+  wrapp_consent_text: string | null;
+  wrapp_consent_version: string | null;
+  wrapp_synced_at: string | null;
   shoot_period: string;
   paystack_reference: string | null;
   created_at: string;
@@ -60,6 +65,61 @@ function buildWrappKitUrl(baseUrl: string | undefined, balance: number, size: nu
     url += `&date=${encodeURIComponent(date)}`;
   }
   return url;
+}
+
+/**
+ * The words beside the optional "create my Wrapp account" box. The server keeps its own copy as the proof of what was agreed:
+ * the page sends only the version it showed, and a mismatch refuses the tick instead of storing words nobody read.
+ * Change the text, change the version, and update the same text in src/booking/data.ts.
+ */
+const WRAPP_CONSENT_VERSION = "2026-12-17";
+const WRAPP_CONSENT_TEXT =
+  "Create a free Wrapp account for me so friends can send wishes and gifts for my convocation. Fash Shot It will share my name, email and phone number with Wrapp, and Wrapp will email me to finish setting up. If I don't finish within 30 days, my details are deleted.";
+
+/** Where the student lands after signing in on Wrapp: their kit page, as a path on Wrapp. */
+function wrappNextPath(kitUrl: string): string | undefined {
+  try {
+    const u = new URL(kitUrl);
+    return `${u.pathname}${u.search}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Once the deposit is paid, shares a student's details with Wrapp, but only if they ticked the box.
+ * Wrapp keeps the account pending until they finish from the email. Safe to call more than once: it is skipped
+ * once it has worked, and Wrapp itself ignores a repeat for the same booking.
+ */
+async function shareWithWrapp(booking: BookingRow, env: Env) {
+  if (!env.DB || booking.status !== "confirmed" || !booking.wrapp_opt_in || booking.wrapp_synced_at) return;
+  if (!env.WRAPP_API_URL || !env.WRAPP_PARTNER_KEY) {
+    console.warn(`[Wrapp] WRAPP_API_URL or WRAPP_PARTNER_KEY is not set. ${booking.reference} was NOT shared with Wrapp.`);
+    return;
+  }
+  try {
+    const res = await fetch(`${env.WRAPP_API_URL.replace(/\/$/, "")}/v1/partners/fashshotit/signups`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.WRAPP_PARTNER_KEY}` },
+      body: JSON.stringify({
+        ref: booking.reference,
+        name: booking.name,
+        email: booking.email,
+        phone: booking.phone,
+        consentAt: new Date(`${(booking.wrapp_consent_at ?? "").replace(" ", "T")}Z`).toISOString(),
+        consentText: booking.wrapp_consent_text,
+        consentVersion: booking.wrapp_consent_version,
+        nextPath: wrappNextPath(buildWrappKitUrl(env.WRAPP_KIT_URL, booking.balance, booking.package_size)),
+      }),
+    });
+    if (!res.ok) {
+      console.error("Wrapp share failed", booking.reference, res.status, await res.text().catch(() => ""));
+      return;
+    }
+    await env.DB.prepare("UPDATE bookings SET wrapp_synced_at = datetime('now') WHERE reference = ?").bind(booking.reference).run();
+  } catch (err) {
+    console.error("Wrapp share error", booking.reference, err);
+  }
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -365,6 +425,7 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
     const consent = Boolean(data.consent);
     const marketingOptIn = Boolean(data.marketingOptIn);
     const finzOptIn = Boolean(data.finzOptIn);
+    const wrappOptIn = Boolean(data.wrappOptIn);
 
     if (!packageSize || packageSize < 1 || packageSize > 6) {
       return json({ ok: false, error: "Please select a valid package (1-6 people)." }, 422);
@@ -380,6 +441,9 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
     }
     if (!consent) {
       return json({ ok: false, error: "You must agree to the privacy policy and terms to proceed." }, 422);
+    }
+    if (wrappOptIn && data.wrappConsentVersion !== WRAPP_CONSENT_VERSION) {
+      return json({ ok: false, error: "This page is out of date. Please refresh it and try again." }, 409);
     }
 
     const pkg = PACKAGES.find((p) => p.size === packageSize);
@@ -420,8 +484,8 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
           INSERT INTO bookings (
             reference, status, name, email, phone, faculty, department, members,
             ambassador_code, package_size, total, deposit_paid, balance,
-            marketing_opt_in, finz_opt_in, shoot_period, created_at
-          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+            marketing_opt_in, finz_opt_in, shoot_period, wrapp_opt_in, wrapp_consent_at, wrapp_consent_text, wrapp_consent_version, created_at
+          ) VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
         `)
           .bind(
             reference,
@@ -438,7 +502,11 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
             balance,
             marketingOptIn ? 1 : 0,
             finzOptIn ? 1 : 0,
-            SHOOT_PERIOD
+            SHOOT_PERIOD,
+            wrappOptIn ? 1 : 0,
+            wrappOptIn ? new Date().toISOString().slice(0, 19).replace("T", " ") : null,
+            wrappOptIn ? WRAPP_CONSENT_TEXT : null,
+            wrappOptIn ? WRAPP_CONSENT_VERSION : null
           )
           .run();
       } catch (err) {
@@ -544,6 +612,7 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
 
         if (booking) {
           await sendConfirmationEmails(booking, env);
+          await shareWithWrapp(booking, env);
         }
       }
     }
@@ -611,6 +680,7 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
           if (updatedRow) {
             row = updatedRow;
             await sendConfirmationEmails(updatedRow, env);
+            await shareWithWrapp(updatedRow, env);
           }
         }
       } catch (err) {
@@ -642,6 +712,7 @@ export async function handleBookings(request: Request, env: Env, url: URL): Prom
       balance: row.balance,
       shootPeriod: row.shoot_period,
       finzOptIn: Boolean(row.finz_opt_in),
+      wrappOptIn: Boolean(row.wrapp_opt_in),
       giftPageUrl,
     });
   }

@@ -113,6 +113,14 @@ export const formatDate = (val: string) => {
 
 export const peopleLabel = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
+/**
+ * The words beside the optional "create my Wrapp account" box, and their version. The server keeps its own copy of the text
+ * as the proof of what was agreed (worker/bookings.ts); keep both in step, and bump the version on any change.
+ */
+export const WRAPP_CONSENT_VERSION = "2026-12-17";
+export const WRAPP_CONSENT_TEXT =
+  "Create a free Wrapp account for me so friends can send wishes and gifts for my convocation. Fash Shot It will share my name, email and phone number with Wrapp, and Wrapp will email me to finish setting up. If I don't finish within 30 days, my details are deleted.";
+
 export const DEFAULT_WRAPP_KIT_URL = "https://usewrapp.com/kit/agxfvrfs";
 
 /** Each person's share of a group's balance, in whole naira (an uneven split rounds up). */
